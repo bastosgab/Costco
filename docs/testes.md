@@ -31,6 +31,8 @@ Os testes automatizados validam as classes do domínio sem precisar de navegador
 | CT21 | Confirmar pagamento em dinheiro com valor exato ou superior. | Valor recebido e troco correto são registrados e persistidos. |
 | CT22 | Confirmar pagamento sem ser em dinheiro com valor recebido informado. | Operação rejeitada sem encerrar o tíquete. |
 | CT23 | Confirmar cobrança na interface. | Exibe estado de espera por 3 segundos, impede fechar/enviar novamente e mantém o instante de cálculo do total. |
+| CT24 | Gerar o relatório do dia com entradas, saídas e veículos ativos. | O resumo considera a data local e os valores registrados; tíquetes que atravessam dias aparecem no dia de sua entrada e de sua saída. |
+| CT25 | Exportar o relatório diário. | O CSV contém resumo e movimentações, incluindo pagamento, recebido, troco e total; a opção de impressão permite salvar como PDF. |
 
 ## Roteiro de verificação manual
 
@@ -47,6 +49,7 @@ Os testes automatizados validam as classes do domínio sem precisar de navegador
 11. Recarregue a página. Confirme que a cobrança e o histórico continuam visíveis.
 12. Pesquise parte da placa no campo da tabela; confirme a filtragem. Limpe a busca e confira os indicadores do painel.
 13. Redimensione o navegador para um celular e confirme que o menu, formulário e mapa continuam utilizáveis.
+14. Clique em **Relatório do dia**. Confira contagens, arrecadação e linhas do dia; exporte o CSV e valide o arquivo em uma planilha. Use **Imprimir / Salvar em PDF** para abrir a impressão do navegador.
 
 ## Relatório de execução
 
@@ -55,5 +58,6 @@ Execute `node --test` na pasta do projeto. O comando valida os testes automatiza
 | Data | Executor | Resultado automatizado | Resultado manual / correções |
 | --- | --- | --- | --- |
 | 02/12/2026 | Validação de desenvolvimento | 18/18 testes aprovados com `node --test` e com `TZ=America/Sao_Paulo node --test`. | Navegador: botão laranja, tarifa aumentada em R$ 12, total simulado no checkout, anotação `TESTE +1 h` no relatório após cobrança e persistência após recarregar verificados. |
+| 03/12/2026 | Validação de desenvolvimento | 20/20 testes aprovados com `node --test` e com `TZ=America/Sao_Paulo node --test`. | Interface atualizada para tema de terminal, sem conta de usuário; relatório diário com visualização, exportação CSV e impressão/PDF. |
 
 Para a execução de referência, análise das classes e responsabilidades, consulte [`arquitetura.md`](arquitetura.md).

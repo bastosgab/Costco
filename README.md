@@ -35,6 +35,7 @@ Não é necessário instalar pacotes ou compilar o projeto. O servidor serve os 
 5. Para concluir, clique em **Continuar para cobrança**. Confira o valor final e selecione a forma usada pelo cliente (Pix, dinheiro, débito ou crédito). Em dinheiro, informe o valor recebido e confira o troco. Clique em **Confirmar cobrança e saída**; a interface aguarda 3 segundos como simulação didática de resposta do terminal. Só então o tíquete será encerrado e a vaga liberada.
 6. Use o campo de busca para localizar um veículo pela placa. Os registros concluídos continuam disponíveis após atualizar a página.
 7. O **Relatório de movimentações** registra a forma, a data/hora da cobrança e o valor efetivamente cobrado; para dinheiro, registra também o valor recebido e o troco. Quando houve simulação, identifica também as horas de teste.
+8. Clique em **Relatório do dia** para abrir o fechamento diário, com entradas, saídas, veículos ainda estacionados e arrecadação. Use **Exportar CSV** para baixar os dados ou **Imprimir / Salvar em PDF** para exportar pelo navegador.
 
 ## Regras de negócio
 
@@ -57,6 +58,7 @@ Não é necessário instalar pacotes ou compilar o projeto. O servidor serve os 
 - A aplicação registra a confirmação do operador; não processa pagamentos nem se conecta a banco, adquirente ou serviço Pix.
 - O botão **+1 hora (teste)** é uma ferramenta didática desta versão: cada clique incrementa horas simuladas no tíquete selecionado, sem modificar a entrada real. O ajuste é persistido e usado na tarifa e na duração; limpe os dados do site antes de uma demonstração ou operação sem simulação.
 - Os registros são armazenados em `localStorage`; limpe os dados do site no navegador para iniciar uma instalação limpa.
+- O relatório diário reúne veículos com entrada ou saída na data local atual. A exportação CSV inclui resumo e movimentações e pode ser aberta em planilhas; a opção de impressão permite escolher **Salvar como PDF** no diálogo do navegador.
 
 ## Testes
 

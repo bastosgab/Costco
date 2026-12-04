@@ -10,6 +10,20 @@ const elements = Object.fromEntries([
   "activity-body",
   "activity-count",
   "activity-search",
+  "daily-report-body",
+  "daily-report-date",
+  "daily-report-dialog",
+  "daily-report-empty",
+  "daily-report-generated",
+  "generate-daily-report",
+  "report-entries",
+  "report-exits",
+  "report-active",
+  "report-revenue",
+  "export-daily-report",
+  "print-daily-report",
+  "close-daily-report",
+  "close-daily-report-footer",
   "available-spots",
   "add-test-hour",
   "amount-received",
@@ -57,6 +71,7 @@ let selectedSpot = null;
 let selectedTicketId = null;
 let pendingCheckoutAt = null;
 let paymentInProgress = false;
+let dailyReportSnapshot = null;
 let toastTimer;
 
 function localDateKey(date) {
@@ -161,6 +176,11 @@ function renderSpotSelect() {
 
 function renderMap() {
   const fragment = document.createDocumentFragment();
+  let row = document.createElement("div");
+  let rowNumber = 1;
+  row.className = "parking-row";
+  row.setAttribute("role", "group");
+  row.setAttribute("aria-label", `Fileira ${rowNumber}`);
   for (let spotId = 1; spotId <= lot.capacity; spotId += 1) {
     const ticket = lot.getTicketForSpot(spotId);
     const button = document.createElement("button");
@@ -184,7 +204,31 @@ function renderMap() {
         elements["entry-form"].scrollIntoView({ behavior: "smooth", block: "nearest" });
       });
     }
-    fragment.append(button);
+    row.append(button);
+    if (spotId % 12 === 0 || spotId === lot.capacity) {
+      fragment.append(row);
+      if (spotId < lot.capacity) {
+        const aisle = document.createElement("div");
+        aisle.className = "parking-drive-aisle";
+        aisle.setAttribute("aria-hidden", "true");
+        for (const [className, text] of [
+          ["drive-arrow", "←"],
+          ["drive-label", "ÁREA DE CIRCULAÇÃO"],
+          ["drive-arrow", "→"],
+        ]) {
+          const marker = document.createElement("span");
+          marker.className = className;
+          marker.textContent = text;
+          aisle.append(marker);
+        }
+        fragment.append(aisle);
+        rowNumber += 1;
+        row = document.createElement("div");
+        row.className = "parking-row";
+        row.setAttribute("role", "group");
+        row.setAttribute("aria-label", `Fileira ${rowNumber}`);
+      }
+    }
   }
   elements["parking-map"].replaceChildren(fragment);
 }
@@ -286,6 +330,111 @@ function renderDashboard() {
   renderSpotSelect();
   renderMap();
   renderActivity();
+}
+
+function reportDateTime(date) {
+  return date
+    ? new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" })
+      .format(new Date(date))
+    : "—";
+}
+
+function renderDailyReport() {
+  const generatedAt = new Date();
+  const day = localDateKey(generatedAt);
+  const dateTickets = lot.tickets
+    .filter((ticket) => localDateKey(new Date(ticket.startedAt)) === day
+      || (ticket.endedAt && localDateKey(new Date(ticket.endedAt)) === day))
+    .sort((a, b) => Date.parse(a.startedAt) - Date.parse(b.startedAt));
+  const entries = dateTickets.filter((ticket) => localDateKey(new Date(ticket.startedAt)) === day).length;
+  const exits = dateTickets.filter((ticket) => ticket.endedAt
+    && localDateKey(new Date(ticket.endedAt)) === day).length;
+  const revenue = lot.revenueForDay(day);
+  const rows = dateTickets.map((ticket) => ({
+    plate: ticket.vehicle.plate,
+    vehicle: ticket.vehicle.label,
+    spot: `P${String(ticket.spotId).padStart(2, "0")}`,
+    startedAt: reportDateTime(ticket.startedAt),
+    endedAt: reportDateTime(ticket.endedAt),
+    status: ticket.isActive ? "Estacionado" : "Finalizado",
+    payment: ticket.paymentMethod ? PAYMENT_METHODS[ticket.paymentMethod] : "—",
+    received: ticket.amountReceived === null ? "—" : formatCurrency(ticket.amountReceived),
+    change: ticket.changeGiven === null ? "—" : formatCurrency(ticket.changeGiven),
+    amount: ticket.isActive ? "—" : formatCurrency(ticket.paidAmount ?? ticket.calculateFee(ticket.endedAt)),
+    rawReceived: ticket.amountReceived,
+    rawChange: ticket.changeGiven,
+    rawAmount: ticket.isActive ? null : ticket.paidAmount ?? ticket.calculateFee(ticket.endedAt),
+  }));
+  dailyReportSnapshot = { day, entries, exits, active: lot.activeTickets.length, revenue, rows, generatedAt };
+
+  elements["daily-report-date"].textContent = new Intl.DateTimeFormat("pt-BR", {
+    weekday: "long",
+    day: "2-digit",
+    month: "long",
+    year: "numeric",
+  }).format(generatedAt);
+  elements["report-entries"].textContent = String(entries);
+  elements["report-exits"].textContent = String(exits);
+  elements["report-active"].textContent = String(lot.activeTickets.length);
+  elements["report-revenue"].textContent = formatCurrency(revenue);
+  elements["daily-report-generated"].textContent = `Gerado em ${reportDateTime(generatedAt)} · Horários locais do sistema`;
+
+  const body = document.createDocumentFragment();
+  for (const row of rows) {
+    const tableRow = document.createElement("tr");
+    for (const [index, value] of [
+      row.plate, row.vehicle, row.spot, row.startedAt, row.endedAt,
+      row.status, row.payment, row.received, row.change, row.amount,
+    ].entries()) {
+      const cell = document.createElement("td");
+      cell.textContent = value;
+      if (index === 0) cell.className = "report-plate";
+      if (index >= 7) cell.className = "report-money";
+      tableRow.append(cell);
+    }
+    body.append(tableRow);
+  }
+  elements["daily-report-body"].replaceChildren(body);
+  elements["daily-report-empty"].hidden = rows.length > 0;
+  if (!elements["daily-report-dialog"].open) elements["daily-report-dialog"].showModal();
+}
+
+function csvCell(value) {
+  const text = String(value ?? "");
+  return `"${text.replaceAll('"', '""')}"`;
+}
+
+function exportDailyReport() {
+  if (!dailyReportSnapshot) return;
+  const { day, entries, exits, active, revenue, rows } = dailyReportSnapshot;
+  const csvRows = [
+    ["Relatório diário Costco Parking Lot", day],
+    ["Entradas", entries, "Saídas", exits, "Veículos no estacionamento", active, "Arrecadação (BRL)", revenue.toFixed(2).replace(".", ",")],
+    [],
+    ["Placa", "Veículo", "Vaga", "Entrada", "Saída", "Status", "Pagamento", "Recebido (BRL)", "Troco (BRL)", "Valor (BRL)"],
+    ...rows.map((row) => [
+      row.plate, row.vehicle, row.spot, row.startedAt, row.endedAt, row.status,
+      row.payment,
+      row.rawReceived === null ? "" : row.rawReceived.toFixed(2).replace(".", ","),
+      row.rawChange === null ? "" : row.rawChange.toFixed(2).replace(".", ","),
+      row.rawAmount === null ? "" : row.rawAmount.toFixed(2).replace(".", ","),
+    ]),
+  ];
+  const csv = `\uFEFF${csvRows.map((row) => row.map(csvCell).join(";")).join("\r\n")}`;
+  const blobUrl = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  const link = document.createElement("a");
+  link.href = blobUrl;
+  link.download = `costco-parking-relatorio-${day}.csv`;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+}
+
+function printDailyReport() {
+  if (!dailyReportSnapshot) return;
+  document.body.classList.add("printing-daily-report");
+  window.print();
 }
 
 function renderRate() {
@@ -558,10 +707,6 @@ function addTestHour() {
 
 function initialize() {
   lot = loadLot();
-  const hour = new Date().getHours();
-  document.getElementById("greeting").textContent = hour < 12
-    ? "Bom dia"
-    : hour < 18 ? "Boa tarde" : "Boa noite";
   elements["today-label"].textContent = new Intl.DateTimeFormat("pt-BR", {
     weekday: "short",
     day: "2-digit",
@@ -571,6 +716,16 @@ function initialize() {
   elements["entry-form"].addEventListener("submit", registerEntry);
   elements["vehicle-type"].addEventListener("change", renderRate);
   elements["activity-search"].addEventListener("input", renderActivity);
+  elements["generate-daily-report"].addEventListener("click", renderDailyReport);
+  elements["export-daily-report"].addEventListener("click", exportDailyReport);
+  elements["print-daily-report"].addEventListener("click", printDailyReport);
+  for (const button of [elements["close-daily-report"], elements["close-daily-report-footer"]]) {
+    button.addEventListener("click", () => elements["daily-report-dialog"].close());
+  }
+  elements["daily-report-dialog"].addEventListener("click", (event) => {
+    if (event.target === elements["daily-report-dialog"]) elements["daily-report-dialog"].close();
+  });
+  window.addEventListener("afterprint", () => document.body.classList.remove("printing-daily-report"));
   elements["spot-select"].addEventListener("change", () => {
     selectedSpot = Number(elements["spot-select"].value);
     renderMap();

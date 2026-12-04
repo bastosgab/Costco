@@ -69,19 +69,18 @@
 
       <main class="main-content" id="visao-geral">
         <header class="topbar">
-          <div class="breadcrumb"><span>Estacionamento</span><span class="breadcrumb-separator">/</span><strong>Visão geral</strong></div>
+          <div class="breadcrumb"><span>CPL</span><span class="breadcrumb-separator">/</span><strong>TERMINAL 01</strong></div>
           <div class="topbar-right">
             <span class="live-indicator"><span></span> Sistema ativo</span>
-            <div class="avatar" aria-label="Administrador">CP</div>
           </div>
         </header>
 
         <div class="page-content">
           <section class="page-heading">
             <div>
-              <p class="eyebrow">PAINEL DE CONTROLE</p>
-              <h1><span id="greeting">Bom dia</span>, administrador <span aria-hidden="true">👋</span></h1>
-              <p class="page-subtitle">Acompanhe o movimento e gerencie seu estacionamento.</p>
+              <p class="eyebrow">COSTCO PARKING LOT · OPERAÇÃO</p>
+              <h1>Terminal de estacionamento</h1>
+              <p class="page-subtitle">Controle de vagas, cobranças e movimentações.</p>
             </div>
             <div class="today-badge">
               <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -162,7 +161,7 @@
 
               <div class="parking-map-wrap">
                 <div class="parking-aisle"><span>ÁREA DE CIRCULAÇÃO</span></div>
-                <div class="parking-map" id="parking-map" aria-label="Mapa de 36 vagas"></div>
+                <div class="parking-map" id="parking-map" role="group" aria-label="Mapa de 36 vagas em três fileiras"></div>
                 <div class="parking-exit"><span>↓</span> ENTRADA / SAÍDA</div>
               </div>
               <div class="panel-footer">
@@ -259,13 +258,22 @@
                 <h2>Relatório de movimentações</h2>
                 <p class="panel-subtitle">Entradas, saídas e cobranças registradas.</p>
               </div>
-              <label class="search-wrap">
-                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <circle cx="10.8" cy="10.8" r="6.8"/>
-                  <path d="m16 16 4 4"/>
-                </svg>
-                <input id="activity-search" type="search" placeholder="Buscar por placa..." aria-label="Buscar por placa">
-              </label>
+              <div class="activity-tools">
+                <button class="report-button" id="generate-daily-report" type="button">
+                  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M7 3.5h7l4 4V20a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1Z"/>
+                    <path d="M14 3.5V8h4M9 12h6M9 16h6"/>
+                  </svg>
+                  Relatório do dia
+                </button>
+                <label class="search-wrap">
+                  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <circle cx="10.8" cy="10.8" r="6.8"/>
+                    <path d="m16 16 4 4"/>
+                  </svg>
+                  <input id="activity-search" type="search" placeholder="Buscar por placa..." aria-label="Buscar por placa">
+                </label>
+              </div>
             </div>
             <div class="table-scroll">
               <table class="activity-table">
@@ -377,6 +385,41 @@
         <button class="secondary-button" id="dialog-cancel" type="button">Voltar</button>
         <button class="primary-button checkout-button" id="checkout-button" type="button">Continuar para cobrança</button>
         <button class="primary-button checkout-button" id="confirm-payment" type="button" hidden>Confirmar cobrança e saída</button>
+      </div>
+    </dialog>
+    <dialog class="daily-report-dialog" id="daily-report-dialog" aria-labelledby="daily-report-title">
+      <header class="daily-report-header">
+        <div>
+          <p class="eyebrow">COSTCO PARKING LOT · FECHAMENTO DIÁRIO</p>
+          <h2 id="daily-report-title">Relatório do dia</h2>
+          <p class="daily-report-date" id="daily-report-date"></p>
+        </div>
+        <button class="icon-button" id="close-daily-report" type="button" aria-label="Fechar relatório">&times;</button>
+      </header>
+      <div class="daily-report-summary" aria-label="Resumo do dia">
+        <article><span>Entradas do dia</span><strong id="report-entries">0</strong></article>
+        <article><span>Saídas do dia</span><strong id="report-exits">0</strong></article>
+        <article><span>Veículos no estacionamento</span><strong id="report-active">0</strong></article>
+        <article><span>Arrecadação do dia</span><strong id="report-revenue">R$ 0,00</strong></article>
+      </div>
+      <div class="daily-report-table-wrap">
+        <table class="daily-report-table">
+          <thead>
+            <tr>
+              <th>PLACA</th><th>VEÍCULO</th><th>VAGA</th><th>ENTRADA</th>
+              <th>SAÍDA</th><th>STATUS</th><th>PAGAMENTO</th>
+              <th>RECEBIDO</th><th>TROCO</th><th>VALOR</th>
+            </tr>
+          </thead>
+          <tbody id="daily-report-body"></tbody>
+        </table>
+      </div>
+      <p class="daily-report-empty" id="daily-report-empty" hidden>Nenhuma movimentação registrada nesta data.</p>
+      <p class="daily-report-generated" id="daily-report-generated"></p>
+      <div class="daily-report-actions">
+        <button class="secondary-button report-close-button" id="close-daily-report-footer" type="button">Fechar</button>
+        <button class="secondary-button report-export-button" id="export-daily-report" type="button">Exportar CSV</button>
+        <button class="primary-button report-print-button" id="print-daily-report" type="button">Imprimir / Salvar em PDF</button>
       </div>
     </dialog>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
