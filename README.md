@@ -1,6 +1,6 @@
 # Costco Parking Lot
 
-Sistema de gerenciamento de estacionamento desenvolvido como projeto de programação orientada a objetos para **Gabriel Ferreira Bastos** e **Vinicius Cunha Barbosa**.
+Sistema de gerenciamento de estacionamento desenvolvido como projeto no IFPR campus Paranaguá.
 
 A aplicação permite controlar vagas em tempo real, registrar entrada e saída de veículos, calcular a tarifa pelo tempo de permanência e consultar o histórico. A interface funciona em computadores e celulares, sem dependências ou serviços externos. Os dados ficam salvos no armazenamento local do navegador.
 
